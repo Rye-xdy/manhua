@@ -1,0 +1,183 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="书间 · 本地阅读器" Width="1150" Height="800" MinWidth="780" MinHeight="550"
+        WindowStartupLocation="CenterScreen" FontFamily="Microsoft YaHei UI" FontSize="14"
+        Background="#F1F0EB" Foreground="#263A33" UseLayoutRounding="True" AllowDrop="True">
+  <Window.Resources>
+    <Style TargetType="Button">
+      <Setter Property="Foreground" Value="#30463D"/><Setter Property="Background" Value="#F6F6F0"/>
+      <Setter Property="BorderBrush" Value="#D6DAD1"/><Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="12,6"/><Setter Property="Margin" Value="3,0"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="Bd" BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}" CornerRadius="5">
+          <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" RecognizesAccessKey="True"/>
+        </Border><ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="#708879"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Opacity" Value=".75"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bd" Property="Opacity" Value=".42"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Accent" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="#365D50"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderBrush" Value="#365D50"/>
+    </Style>
+    <Style TargetType="TextBox"><Setter Property="Padding" Value="7,5"/><Setter Property="BorderBrush" Value="#BFC9BE"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
+    <DataTemplate x:Key="HitTemplate"><StackPanel Margin="6,7">
+      <TextBlock Text="{Binding Title}" FontSize="12" Foreground="#597262" TextTrimming="CharacterEllipsis"/>
+      <TextBlock Text="{Binding Snippet}" Margin="0,4,0,0" TextWrapping="Wrap" MaxHeight="65"/>
+    </StackPanel></DataTemplate>
+    <HierarchicalDataTemplate x:Key="NavTemplate" ItemsSource="{Binding Children}">
+      <Grid Width="165" Margin="2,4"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <TextBlock Text="{Binding Title}" ToolTip="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Grid.Column="1" Text="{Binding PageLabel}" FontSize="11" Foreground="#67776B" Margin="5,1,0,0"/></Grid>
+    </HierarchicalDataTemplate>
+    <Style TargetType="TreeViewItem">
+      <Setter Property="IsExpanded" Value="{Binding Expanded, Mode=TwoWay}"/><Setter Property="IsSelected" Value="{Binding Selected, Mode=TwoWay}"/>
+    </Style>
+  </Window.Resources>
+  <Grid Background="#F1F0EB"><Grid.RowDefinitions><RowDefinition Height="60"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <Border Background="#FBFCF7" BorderBrush="#DADFD5" BorderThickness="0,0,0,1" Padding="20,0">
+      <DockPanel>
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+          <Border Width="30" Height="32" CornerRadius="4" Background="#365D50" Margin="0,0,9,0">
+            <Path Data="M6,8 Q10,6 14,9 Q18,6 23,8 L23,22 Q18,20 14,23 Q10,20 6,22 Z M14,9 L14,23" Stroke="#FFF9E9" StrokeThickness="1.4"/>
+          </Border>
+          <TextBlock Text="书间" FontFamily="SimSun" FontWeight="Bold" FontSize="24" VerticalAlignment="Center"/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+          <Button x:Name="ShelfButton" Content="书架"/><Button x:Name="OpenButton" Content="打开书籍" Style="{StaticResource Accent}" ToolTip="Ctrl+O"/>
+          <Button x:Name="SettingsButton" Content="阅读设置"/>
+        </StackPanel>
+        <TextBlock x:Name="BookTitle" Margin="24,0,12,0" VerticalAlignment="Center" Foreground="#63756A" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+    </Border>
+    <Grid x:Name="Reader" Grid.Row="1" Visibility="Collapsed">
+      <Grid.ColumnDefinitions><ColumnDefinition x:Name="SideWidth" Width="255"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Border x:Name="Side" Background="#F9FAF5" BorderBrush="#D8DDD3" BorderThickness="0,0,1,0" Padding="12,17,10,12">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,13">
+            <Button x:Name="ContentsTab" Content="目录"/><Button x:Name="SearchTab" Content="搜索" ToolTip="Ctrl+F"/>
+          </StackPanel>
+          <Grid><TreeView x:Name="Contents" BorderThickness="0" Background="Transparent" ItemTemplate="{StaticResource NavTemplate}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingStackPanel.IsVirtualizing="True" VirtualizingStackPanel.VirtualizationMode="Recycling"/>
+          <Grid x:Name="SearchPanel" Visibility="Collapsed"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <TextBox x:Name="SearchInput" ToolTip="输入小说正文中的文字"/>
+            <TextBlock x:Name="SearchCount" Grid.Row="1" Margin="3,8" Foreground="#6E786F" FontSize="12"/>
+            <ListBox x:Name="Results" Grid.Row="2" BorderThickness="0" Background="Transparent" ItemTemplate="{StaticResource HitTemplate}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+            <StackPanel Grid.Row="3" Margin="0,6,0,0"><UniformGrid x:Name="HitGroups" Columns="2" Margin="0,0,0,5" Visibility="Collapsed"><Button x:Name="EarlierHits" Content="上一组"/><Button x:Name="LaterHits" Content="下一组"/></UniformGrid>
+              <UniformGrid Columns="2"><Button x:Name="PrevHit" Content="上一处"/><Button x:Name="NextHit" Content="下一处"/></UniformGrid>
+              <Button x:Name="ReturnHit" Content="回到搜索前" Margin="3,6,3,0"/></StackPanel>
+          </Grid></Grid>
+        </DockPanel>
+      </Border>
+      <Grid Grid.Column="1" Margin="18,0">
+        <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition Height="*"/><RowDefinition Height="53"/></Grid.RowDefinitions>
+        <DockPanel Margin="0,0,3,0"><Button x:Name="ToggleSide" DockPanel.Dock="Left" VerticalAlignment="Center" Content="收起侧栏" Padding="8,3"/>
+          <TextBlock x:Name="ChapterTitle" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="12,0,0,0" FontSize="12" Foreground="#64756A" TextTrimming="CharacterEllipsis"/></DockPanel>
+        <Border Grid.Row="1" MaxWidth="960" x:Name="PaperFrame" Background="#FBF8EF" BorderBrush="#D8D6CA" BorderThickness="1" CornerRadius="3" Padding="1">
+          <Grid x:Name="PaperHost" ClipToBounds="True"/>
+        </Border>
+        <DockPanel Grid.Row="2" LastChildFill="True" Margin="0,6">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button x:Name="PrevPage" Content="‹" FontSize="19" Padding="10,0" ToolTip="上一页（←）"/>
+            <TextBox x:Name="PageInput" Width="61" TextAlignment="Center" ToolTip="输入全书页码并按回车"/>
+            <TextBlock x:Name="TotalPages" VerticalAlignment="Center" Margin="5,0" Foreground="#657269"/>
+            <Button x:Name="NextPage" Content="›" FontSize="19" Padding="10,0" ToolTip="下一页（→）"/>
+          </StackPanel>
+          <TextBlock x:Name="Status" VerticalAlignment="Center" FontSize="12" Foreground="#67766C" Margin="4,0" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+      </Grid>
+    </Grid>
+    <Grid x:Name="ComicReader" Grid.Row="1" Visibility="Collapsed" Background="#E9EAE2">
+      <Grid.ColumnDefinitions><ColumnDefinition x:Name="ComicSideWidth" Width="204"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Border x:Name="ComicSide" Background="#F9FAF5" BorderBrush="#D8DDD3" BorderThickness="0,0,1,0" Padding="10,12,9,8">
+        <DockPanel>
+          <UniformGrid DockPanel.Dock="Top" Columns="2" Margin="0,0,0,10">
+            <Button x:Name="ComicTocTab" Content="目录"/><Button x:Name="ComicThumbTab" Content="缩略图"/>
+          </UniformGrid>
+          <Grid>
+            <ListBox x:Name="ComicToc" DisplayMemberPath="Title" Background="Transparent" BorderThickness="0"/>
+            <ListBox x:Name="ComicThumbs" Visibility="Collapsed" Background="Transparent" BorderThickness="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="True"
+                     VirtualizingStackPanel.IsVirtualizing="True" VirtualizingStackPanel.VirtualizationMode="Recycling">
+              <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="0"/></Style></ListBox.ItemContainerStyle>
+              <ListBox.ItemTemplate><DataTemplate>
+                <Grid Height="95" Margin="4,2"><Grid.ColumnDefinitions><ColumnDefinition Width="69"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                  <Border Background="#E7E9E1" CornerRadius="2"><Image Source="{Binding Preview}" Stretch="Uniform">
+                    <Image.LayoutTransform><RotateTransform Angle="{Binding Angle}"/></Image.LayoutTransform>
+                  </Image></Border>
+                  <TextBlock Grid.Column="1" Text="{Binding Title}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                </Grid>
+              </DataTemplate></ListBox.ItemTemplate>
+            </ListBox>
+          </Grid>
+        </DockPanel>
+      </Border>
+      <Grid Grid.Column="1" Margin="13,0">
+        <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="*"/><RowDefinition Height="48"/></Grid.RowDefinitions>
+        <DockPanel>
+          <Button x:Name="ComicSidebar" DockPanel.Dock="Left" Content="收起侧栏" Padding="7,3" VerticalAlignment="Center"/>
+          <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+            <Button x:Name="ComicFit" Content="100%" MinWidth="55" Padding="6,3" Margin="0,0,6,0"
+                    ToolTip="恢复适合窗口。滚轮以光标为中心缩放，放大后可拖动画面"/>
+            <Button x:Name="ComicRotate" Content="旋转" Padding="6,3" Margin="0,0,8,0" ToolTip="旋转当前书页。也可右键指定一页"/>
+            <ComboBox x:Name="ComicMode" Width="69" Margin="0,0,8,0" ToolTip="单页或双页"/>
+            <ComboBox x:Name="ComicDirection" Width="166" ToolTip="阅读方向和开本"/>
+          </StackPanel>
+          <TextBlock x:Name="ComicChapter" Margin="9,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="#63756A"/>
+        </DockPanel>
+        <Border Grid.Row="1" Background="#343C37" BorderBrush="#CED2C8" BorderThickness="1" CornerRadius="3" Padding="0">
+          <Grid x:Name="ComicPaperHost" ClipToBounds="True"/>
+        </Border>
+        <DockPanel Grid.Row="2" LastChildFill="True">
+          <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+            <Button x:Name="ComicLeft" Content="‹" FontSize="19" Padding="10,0"/>
+            <TextBox x:Name="ComicPageInput" Width="49" TextAlignment="Center" ToolTip="输入原书页码并按回车"/>
+            <TextBlock x:Name="ComicTotal" VerticalAlignment="Center" Margin="5,0" Foreground="#657269"/>
+            <Button x:Name="ComicRight" Content="›" FontSize="19" Padding="10,0"/>
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button x:Name="ComicPairButton" Content="调整双页配对" Padding="8,4" ToolTip="也可以右键点击书页"/>
+          </StackPanel>
+          <TextBlock x:Name="ComicStatus" Margin="8,0" VerticalAlignment="Center" FontSize="12" Foreground="#63756A" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+      </Grid>
+    </Grid>
+    <Grid x:Name="Shelf" Grid.Row="1" Margin="46,35,46,28">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <TextBlock Text="我的书架" FontFamily="SimSun" FontSize="31" FontWeight="Bold"/>
+      <TextBlock x:Name="ShelfCaption" Grid.Row="1" Foreground="#65766A" Margin="2,10,0,19"/>
+      <ListBox x:Name="ShelfList" Grid.Row="2" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+        <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style></ListBox.ItemContainerStyle>
+        <ListBox.ItemTemplate><DataTemplate><Border Background="#FBFCF7" BorderBrush="#DADED5" BorderThickness="1" CornerRadius="5" Padding="16,12" Margin="1,3">
+          <DockPanel><Border Background="#527363" Width="4" Margin="0,1,15,1" DockPanel.Dock="Left"/>
+            <StackPanel><TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="17"/><TextBlock Text="{Binding Detail}" Foreground="#69796E" Margin="0,4,0,0" FontSize="12"/></StackPanel>
+          </DockPanel></Border></DataTemplate></ListBox.ItemTemplate>
+      </ListBox>
+      <StackPanel x:Name="EmptyShelf" Grid.Row="2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,13">
+        <Button x:Name="FirstOpen" Style="{StaticResource Accent}" Content="选择本地书籍" HorizontalAlignment="Left"/>
+        <Button x:Name="SampleButton" Content="阅读样书《凡人修仙传》" HorizontalAlignment="Left" Margin="3,14,3,0"/>
+        <Button x:Name="ComicSampleButton" Content="阅读样书《烙印战士》" HorizontalAlignment="Left" Margin="3,10,3,0"/>
+      </StackPanel>
+    </Grid>
+    <Border x:Name="Options" Grid.Row="1" Visibility="Collapsed" Background="#FBFCF7" BorderThickness="1" BorderBrush="#B8C4B8" CornerRadius="7" Width="315" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,19,0" Padding="18">
+      <StackPanel>
+        <DockPanel><Button x:Name="CloseSettings" DockPanel.Dock="Right" Content="关闭" Padding="7,2"/><TextBlock Text="阅读设置" FontSize="18" FontWeight="SemiBold"/></DockPanel>
+        <Grid Margin="0,18,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <TextBlock Text="正文字号" VerticalAlignment="Center"/><Button Grid.Column="1" x:Name="Smaller" Content="A−"/><TextBlock Grid.Column="2" x:Name="SizeValue" VerticalAlignment="Center" Margin="5,0"/><Button Grid.Column="3" x:Name="Larger" Content="A+"/></Grid>
+        <TextBlock Text="纸张颜色" Margin="0,3,0,7"/>
+        <UniformGrid Columns="4"><Button x:Name="WhitePaper" Content="纸白" Padding="2,5"/><Button x:Name="WarmPaper" Content="暖黄" Background="#F4E8CC" Padding="2,5"/>
+          <Button x:Name="DarkPaper" Content="深色" Background="#28312E" Foreground="#F2F0E7" Padding="2,5"/><Button x:Name="CustomPaper" Content="自选" Padding="2,5"/></UniformGrid>
+        <CheckBox x:Name="AnimateCheck" Content="仿真翻页动画" Margin="0,16,0,12"/>
+        <Separator/><TextBlock Text="文件编码" Margin="0,10,0,6"/>
+        <ComboBox x:Name="Encodings"/><TextBlock x:Name="EncodingPreview" TextWrapping="Wrap" Height="48" FontSize="12" Foreground="#637469" Margin="0,6"/>
+        <Button x:Name="ApplyEncoding" Content="使用此编码重新打开" HorizontalAlignment="Left"/>
+      </StackPanel>
+    </Border>
+    <Border x:Name="ComicOptions" Grid.Row="1" Visibility="Collapsed" Background="#FBFCF7" BorderThickness="1" BorderBrush="#B8C4B8" CornerRadius="7" Width="275" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,19,0" Padding="16">
+      <StackPanel>
+        <DockPanel><Button x:Name="CloseComicSettings" DockPanel.Dock="Right" Content="关闭" Padding="7,2"/><TextBlock Text="漫画阅读设置" FontSize="16" VerticalAlignment="Center"/></DockPanel>
+        <CheckBox x:Name="ComicAnimated" Content="仿真翻页动画" Margin="0,13,0,1"/>
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>
