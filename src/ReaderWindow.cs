@@ -76,6 +76,8 @@ namespace Shujian
             Button("OpenButton", PickFile); Button("FirstOpen", PickFile);
             Button("SampleButton", delegate { OpenFile(samplePath, null); });
             Button("ShelfButton", ShowShelf);
+            Button("FullScreenButton", delegate { SetFullScreen(true); });
+            Button("ExitFullScreenButton", delegate { SetFullScreen(false); });
             Button("ToggleSide", delegate { SetSide(!sideVisible); });
             Button("ContentsTab", delegate { Tab(false); }); Button("SearchTab", delegate { Tab(true); });
             Button("SettingsButton", ToggleSettings); Button("CloseSettings", HideSettings);
@@ -119,11 +121,11 @@ namespace Shujian
             Window.Closing += delegate {
                 closing = true; opening.Cancel(); searching.Cancel(); reflow.Cancel(); resize.Stop(); save.Stop(); queryTimer.Stop(); paper.Reset();
                 Save();
-                var bounds = Window.RestoreBounds;
+                var bounds = SavedWindowBounds;
                 if (!bounds.IsEmpty && bounds.Width > 0)
                 {
                     db.Set("width", ((int)bounds.Width).ToString()); db.Set("height", ((int)bounds.Height).ToString());
-                    db.Set("maximized", Window.WindowState == WindowState.Maximized ? "1" : "0");
+                    db.Set("maximized", SavedWindowState == WindowState.Maximized ? "1" : "0");
                 }
             };
         }
@@ -158,6 +160,7 @@ namespace Shujian
         }
         void ShowShelf()
         {
+            SetFullScreen(false);
             opening.Cancel(); Save(); HideSettings(); paper.Reset();
             reflow.Cancel(); searching.Cancel(); resize.Stop(); save.Stop(); queryTimer.Stop();
             CloseComic(); book = null; layout = null;
@@ -263,6 +266,23 @@ namespace Shujian
             Get<Border>("Options").Visibility = Visibility.Collapsed;
             Get<Border>("ComicOptions").Visibility = Visibility.Collapsed;
         }
+        void SetFullScreen(bool enable)
+        {
+            if (fullScreen == enable || (enable && book == null && comic == null)) return;
+            HideSettings();
+            SetWindowFullScreen(enable);
+            MovePaper(paper, enable ? "FullScreenNovelHost" : "PaperHost");
+            MovePaper(comicPaper, enable ? "FullScreenComicHost" : "ComicPaperHost");
+            Get<Grid>("WindowedLayout").Visibility = enable ? Visibility.Collapsed : Visibility.Visible;
+            Get<Grid>("FullScreenLayout").Visibility = enable ? Visibility.Visible : Visibility.Collapsed;
+            (comic == null ? paper : comicPaper).Focus();
+        }
+        void MovePaper(PaperSurface surface, string host)
+        {
+            surface.Reset();
+            ((Grid)surface.Parent).Children.Remove(surface);
+            Get<Grid>(host).Children.Add(surface);
+        }
         void PreviewEncoding()
         {
             int i = Get<ComboBox>("Encodings").SelectedIndex;
@@ -299,10 +319,15 @@ namespace Shujian
         void KeyPressed(object sender, KeyEventArgs e)
         {
             bool ctrl = Keyboard.Modifiers == ModifierKeys.Control;
-            if (ctrl && e.Key == Key.O) PickFile();
+            if (Keyboard.Modifiers == ModifierKeys.None && e.Key == Key.F11 && (book != null || comic != null))
+            {
+                if (!e.IsRepeat) SetFullScreen(!fullScreen);
+            }
+            else if (fullScreen && e.Key == Key.Escape) SetFullScreen(false);
+            else if (ctrl && e.Key == Key.O) PickFile();
             else if (comic != null) { ComicKey(e); return; }
             else if (!IsReader || book == null) return;
-            else if (ctrl && e.Key == Key.F) { Tab(true); Get<TextBox>("SearchInput").SelectAll(); }
+            else if (ctrl && e.Key == Key.F) { SetFullScreen(false); Tab(true); Get<TextBox>("SearchInput").SelectAll(); }
             else if (e.Key == Key.Escape) { HideSettings(); if (searchMode) Tab(false); paper.Focus(); }
             else if (e.Key == Key.F3) MoveHit((Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? -1 : 1);
             else if (Keyboard.FocusedElement is TextBox || Keyboard.FocusedElement is ComboBox || Get<Border>("Options").IsVisible) return;

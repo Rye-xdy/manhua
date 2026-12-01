@@ -35,7 +35,8 @@
       <Setter Property="IsExpanded" Value="{Binding Expanded, Mode=TwoWay}"/><Setter Property="IsSelected" Value="{Binding Selected, Mode=TwoWay}"/>
     </Style>
   </Window.Resources>
-  <Grid Background="#F1F0EB"><Grid.RowDefinitions><RowDefinition Height="60"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+  <Grid>
+  <Grid x:Name="WindowedLayout" Background="#F1F0EB"><Grid.RowDefinitions><RowDefinition Height="60"/><RowDefinition Height="*"/></Grid.RowDefinitions>
     <Border Background="#FBFCF7" BorderBrush="#DADFD5" BorderThickness="0,0,0,1" Padding="20,0">
       <DockPanel>
         <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
@@ -47,6 +48,13 @@
         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
           <Button x:Name="ShelfButton" Content="书架"/><Button x:Name="OpenButton" Content="打开书籍" Style="{StaticResource Accent}" ToolTip="Ctrl+O"/>
           <Button x:Name="SettingsButton" Content="阅读设置"/>
+          <Button x:Name="FullScreenButton" Content="全屏" ToolTip="F11 全屏阅读，按 Esc 或移到右上角可退出">
+            <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+              <Style.Triggers><DataTrigger Binding="{Binding Visibility, ElementName=Shelf}" Value="Visible">
+                <Setter Property="Visibility" Value="Collapsed"/>
+              </DataTrigger></Style.Triggers>
+            </Style></Button.Style>
+          </Button>
         </StackPanel>
         <TextBlock x:Name="BookTitle" Margin="24,0,12,0" VerticalAlignment="Center" Foreground="#63756A" TextTrimming="CharacterEllipsis"/>
       </DockPanel>
@@ -179,5 +187,23 @@
         <CheckBox x:Name="ComicAnimated" Content="仿真翻页动画" Margin="0,13,0,1"/>
       </StackPanel>
     </Border>
+  </Grid>
+  <Grid x:Name="FullScreenLayout" Visibility="Collapsed">
+    <Grid x:Name="FullScreenNovelHost" Visibility="{Binding Visibility, ElementName=Reader}"/>
+    <Grid x:Name="FullScreenComicHost" Visibility="{Binding Visibility, ElementName=ComicReader}"/>
+    <Button x:Name="ExitFullScreenButton" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0"
+            Content="退出全屏" Padding="12,6" ToolTip="退出全屏（Esc 或 F11）">
+      <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Opacity" Value="0"/>
+        <Style.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value="1"/></Trigger>
+          <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Opacity" Value="1"/></Trigger>
+          <Trigger Property="IsVisible" Value="True"><Trigger.EnterActions><BeginStoryboard><Storyboard>
+            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="1" Duration="0:0:2" FillBehavior="Stop"/>
+          </Storyboard></BeginStoryboard></Trigger.EnterActions></Trigger>
+        </Style.Triggers>
+      </Style></Button.Style>
+    </Button>
+  </Grid>
   </Grid>
 </Window>

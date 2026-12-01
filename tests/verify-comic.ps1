@@ -24,6 +24,13 @@ function Until([scriptblock]$when, [string]$name) {
 function Control($name) { $ui.Window.FindName($name) }
 function Call($name, [object[]]$argsList) { $ui.GetType().GetMethod($name,[Reflection.BindingFlags]'Instance, NonPublic').Invoke($ui,$argsList) }
 function Click($name) { (Control $name).RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent)) }
+function PressKey($target, [Windows.Input.Key]$key) {
+    $handle = [Windows.Interop.WindowInteropHelper]::new($ui.Window).EnsureHandle()
+    $source = [Windows.Interop.HwndSource]::FromHwnd($handle)
+    $event = [Windows.Input.KeyEventArgs]::new([Windows.Input.Keyboard]::PrimaryDevice,$source,[Environment]::TickCount,$key)
+    $event.RoutedEvent = [Windows.Input.Keyboard]::PreviewKeyDownEvent
+    $target.RaiseEvent($event)
+}
 function Arrange {
     $ui.Window.Content.Measure([Windows.Size]::new(1150,760))
     $ui.Window.Content.Arrange([Windows.Rect]::new(0,0,1150,760))
@@ -151,6 +158,20 @@ Check ((View) -eq '6,5') 'saved custom pairing and locked sides restored'
 Click 'ComicThumbTab'
 Arrange
 Until { (Control 'ComicThumbs').Items[5].Preview -ne $null } 'load visible thumbnails on demand'
+$ui.Window.WindowState = [Windows.WindowState]::Maximized
+$windowStyle = $ui.Window.WindowStyle
+$windowedWidth = $surface.ActualWidth
+$windowedHeight = $surface.ActualHeight
+PressKey (Control 'ComicPageInput') F11
+Arrange
+Check ($ui.Window.WindowStyle -eq 'None' -and $surface.ActualHeight -gt $windowedHeight -and
+    $surface.ActualWidth -gt $windowedWidth) 'F11 expands the comic into the space used by its bars and sidebar'
+Check ((View) -eq '6,5' -and [int](Control 'ComicPageInput').Text -eq 6) 'full-screen comic keeps the selected original page and custom spread'
+PressKey $surface Escape
+Arrange
+Check ($ui.Window.WindowStyle -eq $windowStyle -and $ui.Window.WindowState -eq 'Maximized' -and
+    (Control 'ComicSideWidth').ActualWidth -gt 0 -and (Control 'ComicThumbs').Visibility -eq 'Visible') 'Escape restores the maximized window and comic thumbnails'
+Check ((View) -eq '6,5' -and [int](Control 'ComicPageInput').Text -eq 6) 'exiting full screen keeps the current comic spread'
 Click 'ShelfButton'
 Check ((Control 'Shelf').Visibility -eq [Windows.Visibility]::Visible -and (Control 'ShelfList').Items.Count -eq 1) 'comic appears in shared book shelf'
 $ui.Window.Close()

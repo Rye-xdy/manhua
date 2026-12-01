@@ -144,6 +144,25 @@ $pages = $resized.Pages[$at]
 $idx = [Array]::BinarySearch($pages,[int]$savedAnchor)
 if ($idx -lt 0) { $idx = (-bnot $idx) - 1 }
 Check ([int](Control 'PageInput').Text -eq ($resized.Prefix[$at] + $idx + 1)) 'font and width changes keep original text on screen'
+$windowStyle = $ui.Window.WindowStyle
+$windowedHeight = $paper.ActualHeight
+$windowedPage = (Control 'PageInput').Text
+Click 'FullScreenButton'
+Arrange
+Check ($ui.Window.WindowStyle -eq 'None' -and $paper.ActualHeight -gt $windowedHeight -and
+    (Control 'ExitFullScreenButton').Visibility -eq 'Visible') 'novel enters full screen and expands the page'
+$fullscreenLayout = [Shujian.Pagination]::new($b,[int]$paper.ActualWidth,[int]$paper.ActualHeight,26)
+$starts = $fullscreenLayout.ChapterPages($at,$token)
+$expectedStart = $starts | Where-Object { $_ -le $savedAnchor } | Select-Object -Last 1
+$startField = $ui.GetType().GetField('pageStart',[Reflection.BindingFlags]'Instance, NonPublic')
+Settle 250
+Until { $paper.Page -ne $null -and $startField.GetValue($ui) -eq $expectedStart } 'full-screen novel page contains the original text anchor'
+Click 'ExitFullScreenButton'
+Arrange
+Settle 250
+Until { (Control 'PageInput').Text -eq $windowedPage -and (Control 'PageInput').IsEnabled } 'exiting full screen restores the novel page'
+Check ($ui.Window.WindowStyle -eq $windowStyle -and $paper.ActualHeight -eq $windowedHeight -and
+    (Control 'Side').Visibility -eq 'Collapsed') 'novel restores window chrome and the previously collapsed sidebar'
 (Control 'PageInput').Text = [string]$resized.Prefix[-1]
 $ui.GetType().GetMethod('JumpPage',[Reflection.BindingFlags]'Instance, NonPublic').Invoke($ui,@())
 Until { (Control 'ChapterTitle').Text -eq $b.Chapters[$b.Chapters.Count - 1].Title } 'jump to last global page'

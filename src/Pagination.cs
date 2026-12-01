@@ -20,10 +20,12 @@ namespace Shujian
         public Pagination(Novel book, int width, int height, int size)
         {
             Book = book; Width = width; Height = height; Size = size;
-            left = Math.Round(Math.Min(66, width * .085)); top = Math.Round(Math.Min(38, height * .055));
+            int columnWidth = Math.Min(width, 960);
+            left = (width - columnWidth) / 2.0 + Math.Round(Math.Min(66, columnWidth * .085));
+            top = Math.Round(Math.Min(38, height * .055));
             bodyWidth = Math.Max(36, width - left * 2); bottom = height - top;
             Pages = new int[book.Chapters.Count][];
-            Stamp = book.Stamp + "/layout7/" + width + "/" + height + "/" + size;
+            Stamp = book.Stamp + "/layout7/" + columnWidth + "/" + height + "/" + size;
         }
         public int[] ChapterPages(int chapter, CancellationToken token)
         {
