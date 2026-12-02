@@ -14,6 +14,13 @@
 
 TXT 的页码随字号和窗口宽高变化。首次排版时可先阅读、跳章和搜索，全书页数计算完成后即可按页码跳转。每本书按文字位置保存进度。
 
+## 书架管理
+
+- 点击右上角的“书架”。首页列出已创建的目录和未归档的书。点击“新建目录”，输入名称并确认。双击目录可查看其中的书。
+- 选中一本书，点击“移动到…”，选择目标目录或“书架首页（未归档）”。在目录内打开或拖入一本新书，也会直接加入该目录。归档后会保留原有阅读进度。
+- 在书架搜索框输入部分书名或目录名，立即查看整个书架的匹配项。双击书名可续读，双击目录可查看其中的书。按 Ctrl+F 可定位搜索框。
+- 选中书籍，点击“移除”并确认，会清除该书的书架记录和阅读进度，保留磁盘上的 TXT 或 EPUB 原文件。目录清空后也可以移除。
+
 ## 漫画
 
 - 在右上角选择单页或双页，以及跟随原书、左开本或右开本。左右方向键随开本切换，Page Down 始终前进，Page Up 始终后退。
@@ -33,6 +40,7 @@ TXT 的页码随字号和窗口宽高变化。首次排版时可先阅读、跳�
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 powershell -STA -NoProfile -ExecutionPolicy Bypass -File .\tests\verify.ps1
 powershell -STA -NoProfile -ExecutionPolicy Bypass -File .\tests\verify-comic.ps1
+powershell -STA -NoProfile -ExecutionPolicy Bypass -File .\tests\verify-shelf.ps1
 ~~~
 
-验证脚本使用 ziliao 里的两本样书和各自的临时书架，覆盖 TXT 编码、目录、分页、搜索，以及 EPUB 摆页、方向、配对、翻页和续读。
+小说和漫画验证使用 ziliao 里的样书及临时书架，覆盖 TXT 编码、目录、分页、搜索，以及 EPUB 摆页、方向、配对、翻页和续读。书架验证使用临时文件，覆盖旧库升级、目录归档、跨目录搜索和移除书籍。

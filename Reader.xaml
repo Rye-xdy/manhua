@@ -150,18 +150,104 @@
         </DockPanel>
       </Grid>
     </Grid>
-    <Grid x:Name="Shelf" Grid.Row="1" Margin="46,35,46,28">
-      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-      <TextBlock Text="我的书架" FontFamily="SimSun" FontSize="31" FontWeight="Bold"/>
-      <TextBlock x:Name="ShelfCaption" Grid.Row="1" Foreground="#65766A" Margin="2,10,0,19"/>
-      <ListBox x:Name="ShelfList" Grid.Row="2" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-        <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style></ListBox.ItemContainerStyle>
-        <ListBox.ItemTemplate><DataTemplate><Border Background="#FBFCF7" BorderBrush="#DADED5" BorderThickness="1" CornerRadius="5" Padding="16,12" Margin="1,3">
-          <DockPanel><Border Background="#527363" Width="4" Margin="0,1,15,1" DockPanel.Dock="Left"/>
-            <StackPanel><TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="17"/><TextBlock Text="{Binding Detail}" Foreground="#69796E" Margin="0,4,0,0" FontSize="12"/></StackPanel>
-          </DockPanel></Border></DataTemplate></ListBox.ItemTemplate>
+    <Grid x:Name="Shelf" Grid.Row="1" Margin="36,25,36,20">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+      <DockPanel Margin="0,0,0,16">
+        <Button x:Name="ShelfBack" DockPanel.Dock="Left" Visibility="Collapsed" VerticalAlignment="Center"
+                Content="‹ 书架" ToolTip="返回书架根目录" Padding="9,5" Margin="0,0,11,0"/>
+        <TextBlock x:Name="ShelfTitle" Text="我的书架" FontFamily="SimSun" FontSize="31" FontWeight="Bold"
+                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+      </DockPanel>
+      <Grid Grid.Row="1">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <Grid>
+          <TextBox x:Name="ShelfSearch" Padding="32,5,55,5" Background="#FBFCF7"
+                   AutomationProperties.Name="搜索书名或目录名" ToolTip="搜索整个书架中的书名或目录名（Ctrl+F）"/>
+          <Path Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"
+                Stroke="#61776A" StrokeThickness="1.5" Data="M11,6 A5,5 0 1 1 1,6 A5,5 0 1 1 11,6 M10,10 L15,15"/>
+          <TextBlock Text="搜索书名或目录名" Margin="33,0,50,0" VerticalAlignment="Center" Foreground="#65766A" IsHitTestVisible="False">
+            <TextBlock.Style><Style TargetType="TextBlock">
+              <Setter Property="Visibility" Value="Collapsed"/>
+              <Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=ShelfSearch}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+            </Style></TextBlock.Style>
+          </TextBlock>
+          <Button x:Name="ShelfClear" Content="清空" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Center"
+                  Padding="6,1" Margin="0,0,4,0" FontSize="12" ToolTip="清空搜索"/>
+        </Grid>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0,0,0">
+          <Button x:Name="ShelfNewFolder" Content="新建目录"/>
+          <Button x:Name="ShelfMove" Content="移动到…" ToolTip="将选中的书籍移到其他目录"/>
+          <Button x:Name="ShelfRemove" Content="移除" Margin="3,0,0,0" ToolTip="从书架移除所选项"/>
+        </StackPanel>
+      </Grid>
+      <Border x:Name="ShelfEditor" Grid.Row="2" Visibility="Collapsed" Margin="0,9,0,0" Padding="10,8"
+              CornerRadius="5" Background="#E7ECE4" BorderBrush="#D1D9CE" BorderThickness="1">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" MaxWidth="410"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock x:Name="ShelfPrompt" VerticalAlignment="Center" TextWrapping="Wrap" Margin="1,0,10,0"/>
+          <Grid Grid.Column="1">
+            <TextBox x:Name="ShelfFolderName" Visibility="Collapsed" AutomationProperties.Name="目录名称"/>
+            <ComboBox x:Name="ShelfDestination" Visibility="Collapsed" DisplayMemberPath="Name" AutomationProperties.Name="目标目录"
+                      VerticalContentAlignment="Center" IsTextSearchEnabled="True" TextSearch.TextPath="Name"/>
+          </Grid>
+          <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+            <Button x:Name="ShelfConfirm" Content="确定" Style="{StaticResource Accent}"/>
+            <Button x:Name="ShelfCancel" Content="取消" Margin="3,0,0,0"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+      <DockPanel Grid.Row="3" Margin="1,12,1,6">
+        <TextBlock DockPanel.Dock="Right" Text="双击打开，单击选择" Foreground="#65766A" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0">
+          <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+            <DataTrigger Binding="{Binding Items.Count, ElementName=ShelfList}" Value="0"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+          </Style.Triggers></Style></TextBlock.Style>
+        </TextBlock>
+        <TextBlock x:Name="ShelfCaption" Foreground="#53675B" TextWrapping="Wrap" VerticalAlignment="Center"/>
+      </DockPanel>
+      <ListBox x:Name="ShelfList" Grid.Row="4" Background="Transparent" BorderThickness="0" Padding="0"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingStackPanel.VirtualizationMode="Recycling">
+        <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
+          <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+          <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="ShelfCard" Background="#FBFCF7" BorderBrush="#D5DCD1" BorderThickness="1"
+                    CornerRadius="5" Margin="0,2" Padding="12,8"><ContentPresenter/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ShelfCard" Property="BorderBrush" Value="#82998B"/></Trigger>
+              <Trigger Property="IsSelected" Value="True"><Setter TargetName="ShelfCard" Property="Background" Value="#E0EAE1"/><Setter TargetName="ShelfCard" Property="BorderBrush" Value="#57796A"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate></Setter.Value></Setter>
+        </Style></ListBox.ItemContainerStyle>
+        <ListBox.ItemTemplate><DataTemplate>
+          <Grid ToolTip="{Binding Hint}"><Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+            <Border x:Name="ShelfIconTile" Width="36" Height="39" CornerRadius="4" Background="#E4ECE5" Margin="0,0,13,0">
+              <Path x:Name="ShelfIcon" HorizontalAlignment="Center" VerticalAlignment="Center" Stroke="#43715A"
+                    StrokeThickness="1.6" StrokeLineJoin="Round" Data="M2,2 H17 V21 H3 Q1,21 1,19 V4 Q1,2 3,2 Z M2,17 H17 M5,2 V17"/>
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="16" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Text="{Binding Detail}" Foreground="#596C60" Margin="0,2,0,0" FontSize="12" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+            <Path x:Name="ShelfChevron" Grid.Column="2" Visibility="Collapsed" Stroke="#8A794F" StrokeThickness="1.5"
+                  Data="M1,1 L6,6 L1,11" VerticalAlignment="Center" Margin="10,0,2,0"/>
+          </Grid>
+          <DataTemplate.Triggers><DataTrigger Binding="{Binding IsFolder}" Value="True">
+            <Setter TargetName="ShelfIconTile" Property="Background" Value="#F1EADB"/>
+            <Setter TargetName="ShelfIcon" Property="Stroke" Value="#80683D"/>
+            <Setter TargetName="ShelfIcon" Property="Data" Value="M1,4 H8 L10,7 H20 V19 H1 Z M2,9 H19"/>
+            <Setter TargetName="ShelfChevron" Property="Visibility" Value="Visible"/>
+          </DataTrigger></DataTemplate.Triggers>
+        </DataTemplate></ListBox.ItemTemplate>
       </ListBox>
-      <StackPanel x:Name="EmptyShelf" Grid.Row="2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,13">
+      <TextBlock x:Name="ShelfEmptyMessage" Grid.Row="4" Visibility="Collapsed" HorizontalAlignment="Center"
+                 VerticalAlignment="Top" Margin="15,32" TextAlignment="Center" TextWrapping="Wrap" Foreground="#596C60"/>
+      <StackPanel x:Name="EmptyShelf" Grid.Row="4" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,13">
         <Button x:Name="FirstOpen" Style="{StaticResource Accent}" Content="选择本地书籍" HorizontalAlignment="Left"/>
         <Button x:Name="SampleButton" Content="阅读样书《凡人修仙传》" HorizontalAlignment="Left" Margin="3,14,3,0"/>
         <Button x:Name="ComicSampleButton" Content="阅读样书《烙印战士》" HorizontalAlignment="Left" Margin="3,10,3,0"/>

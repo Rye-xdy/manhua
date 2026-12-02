@@ -131,6 +131,7 @@ namespace Shujian
         async void OpenComic(string path)
         {
             var token = Renew(ref opening);
+            long initialFolder = NewBookFolder();
             try
             {
                 Save();
@@ -167,7 +168,7 @@ namespace Shujian
                 RestoreBookTitle();
                 ComicSidebarTab(comic.Contents.Count == 0);
                 Window.UpdateLayout();
-                RebuildComic(); SaveComic(); comicPaper.Focus();
+                RebuildComic(); SaveComic(previous == null ? (long?)initialFolder : null); comicPaper.Focus();
             }
             catch (OperationCanceledException) { }
             catch (Exception e)
@@ -191,7 +192,7 @@ namespace Shujian
             Get<Grid>("ComicReader").Visibility = Visibility.Collapsed;
             Get<ListBox>("ComicThumbs").ItemsSource = null; Get<ListBox>("ComicToc").ItemsSource = null;
         }
-        void SaveComic()
+        void SaveComic(long? initialFolder = null)
         {
             var data = new List<string> { "comic", comic.Pages[comicPage].Id, comicDouble ? "2" : "1", comicDirection.ToString() };
             foreach (var pair in comicPairs)
@@ -201,8 +202,8 @@ namespace Shujian
             }
             foreach (var rotation in comicRotations)
                 data.Add(String.Join("\t", "rotate", comic.Pages[rotation.Key].Id, rotation.Value.ToString()));
-            db.Save(new BookEntry { Path = comic.Path, Position = comicPage, Quote = String.Join("\n", data),
-                Chapter = "漫画 · 第 " + (comicPage + 1) + " 页", Encoding = 0 });
+            PersistProgress(new BookEntry { Path = comic.Path, Position = comicPage, Quote = String.Join("\n", data),
+                Chapter = "漫画 · 第 " + (comicPage + 1) + " 页", Encoding = 0 }, initialFolder);
         }
         void RestoreComic(BookEntry previous)
         {

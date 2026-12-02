@@ -1,7 +1,7 @@
-param([string]$Preview)
+﻿param([string]$Preview)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$sample = (Get-ChildItem -LiteralPath (Join-Path $root 'ziliao') -Filter *.epub | Select-Object -First 1).FullName
+$sample = (Get-ChildItem -LiteralPath (Join-Path $root 'ziliao') -Filter '*卷04.epub' | Select-Object -First 1).FullName
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
 [void][Reflection.Assembly]::LoadFrom((Join-Path $root 'Shujian.exe'))
 [Threading.SynchronizationContext]::SetSynchronizationContext([Windows.Threading.DispatcherSynchronizationContext]::new())

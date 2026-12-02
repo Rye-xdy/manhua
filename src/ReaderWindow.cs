@@ -50,7 +50,6 @@ namespace Shujian
         Color paperColor;
         Brush ink;
         string samplePath;
-        readonly string originalCaption = "选择本地 TXT 小说或 EPUB 漫画，也可以将文件拖到窗口中。";
         public ReaderWindow(Store store)
         {
             db = store;
@@ -102,9 +101,7 @@ namespace Shujian
             Get<TextBox>("PageInput").KeyDown += delegate(object sender, KeyEventArgs e) {
                 if (e.Key == Key.Enter) { JumpPage(); e.Handled = true; }
             };
-            var shelf = Get<ListBox>("ShelfList");
-            shelf.MouseDoubleClick += delegate { OpenSelected(); };
-            shelf.KeyDown += delegate(object sender, KeyEventArgs e) { if (e.Key == Key.Enter) { OpenSelected(); e.Handled = true; } };
+            SetupShelf();
             Get<TextBox>("SearchInput").TextChanged += delegate { searching.Cancel(); Restart(queryTimer); };
             Get<TreeView>("Contents").SelectedItemChanged += SelectChapter;
             Get<TreeView>("Contents").PreviewMouseLeftButtonUp += delegate(object sender, MouseButtonEventArgs e) {
@@ -165,15 +162,11 @@ namespace Shujian
             reflow.Cancel(); searching.Cancel(); resize.Stop(); save.Stop(); queryTimer.Stop();
             CloseComic(); book = null; layout = null;
             Get<Grid>("Reader").Visibility = Visibility.Collapsed; Get<Grid>("Shelf").Visibility = Visibility.Visible;
-            var books = db.Books();
-            Get<ListBox>("ShelfList").ItemsSource = books;
-            Get<StackPanel>("EmptyShelf").Visibility = books.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            ReloadShelf();
             Get<Button>("SampleButton").Visibility = File.Exists(samplePath) ? Visibility.Visible : Visibility.Collapsed;
             Get<Button>("ComicSampleButton").Visibility = File.Exists(comicSample) ? Visibility.Visible : Visibility.Collapsed;
-            Get<TextBlock>("ShelfCaption").Text = books.Count > 0 ? books.Count + " 本书　·　双击继续阅读" : originalCaption;
-            Get<TextBlock>("BookTitle").Text = "本地书架"; Get<Button>("SettingsButton").IsEnabled = false;
+            RestoreBookTitle(); Get<Button>("SettingsButton").IsEnabled = false;
         }
-        void OpenSelected() { var b = Get<ListBox>("ShelfList").SelectedItem as BookEntry; if (b != null) OpenFile(b.Path, null); }
         void PickFile()
         {
             var dlg = new OpenFileDialog { Filter = "支持的书籍 (*.txt;*.epub)|*.txt;*.epub|文本小说 (*.txt)|*.txt|EPUB 漫画 (*.epub)|*.epub", CheckFileExists = true };
@@ -192,6 +185,7 @@ namespace Shujian
             if (IsType(path, ".epub")) { OpenComic(path); return; }
             if (!IsType(path, ".txt")) { Error("请选择 TXT 小说或 EPUB 漫画。"); return; }
             var token = Renew(ref opening);
+            long initialFolder = NewBookFolder();
             try
             {
                 Save(); path = Path.GetFullPath(path);
@@ -211,18 +205,28 @@ namespace Shujian
                 Get<TextBlock>("BookTitle").Text = Path.GetFileNameWithoutExtension(path);
                 Get<Button>("SettingsButton").IsEnabled = true;
                 Window.Title = Path.GetFileNameWithoutExtension(path) + " · 书间";
-                Window.UpdateLayout(); Rebuild(anchor); Save(); paper.Focus();
+                Window.UpdateLayout(); Rebuild(anchor); Save(old == null ? (long?)initialFolder : null); paper.Focus();
             }
             catch (OperationCanceledException) { }
             catch (Exception e) { if (!token.IsCancellationRequested) { RestoreBookTitle(); Error("打开失败：" + e.Message); } }
         }
-        void Save()
+        void Save() { Save(null); }
+        void Save(long? initialFolder)
         {
-            if (comic != null) { SaveComic(); return; }
+            if (comic != null) { SaveComic(initialFolder); return; }
             if (book == null) return;
             int at = Math.Min(book.Text.Length - 1, Math.Max(0, anchor));
-            db.Save(new BookEntry { Path = book.Path, Position = at, Quote = book.Text.Substring(at, Math.Min(48, book.Text.Length - at)),
-                Chapter = book.Chapters[book.ChapterAt(at)].Title, Encoding = chosenEncoding });
+            PersistProgress(new BookEntry { Path = book.Path, Position = at, Quote = book.Text.Substring(at, Math.Min(48, book.Text.Length - at)),
+                Chapter = book.Chapters[book.ChapterAt(at)].Title, Encoding = chosenEncoding }, initialFolder);
+        }
+        void PersistProgress(BookEntry entry, long? initialFolder)
+        {
+            if (initialFolder.HasValue)
+            {
+                entry.FolderId = initialFolder.Value;
+                db.Save(entry);
+            }
+            else db.UpdateProgress(entry);
         }
         void FontBy(int delta)
         {
@@ -325,6 +329,7 @@ namespace Shujian
             }
             else if (fullScreen && e.Key == Key.Escape) SetFullScreen(false);
             else if (ctrl && e.Key == Key.O) PickFile();
+            else if (Get<Grid>("Shelf").Visibility == Visibility.Visible) { ShelfKey(e); return; }
             else if (comic != null) { ComicKey(e); return; }
             else if (!IsReader || book == null) return;
             else if (ctrl && e.Key == Key.F) { SetFullScreen(false); Tab(true); Get<TextBox>("SearchInput").SelectAll(); }
